@@ -48,7 +48,7 @@ jobs:
           gradle-version: "9.5"
         
 
-            - 
+            
 name: Build WENT APK
 
 on:
@@ -65,7 +65,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract WENT project
+      - name: Extract project
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
@@ -78,7 +78,7 @@ jobs:
         run: |
           SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
           if [ -z "$SETTINGS" ]; then
-            echo "::error::Android Gradle project not found"
+            echo "::error::Android project not found"
             exit 1
           fi
           echo "root=$(dirname "$SETTINGS")" >> "$GITHUB_OUTPUT"
@@ -94,11 +94,9 @@ jobs:
         with:
           gradle-version: "9.5"
 
-      - name: Build WENT APK
+      - name: Build APK
         working-directory: ${{ steps.project.outputs.root }}
-        run: |
-          gradle --version
-          gradle assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -106,4 +104,4 @@ jobs:
           name: WENT-debug-apk
           path: ${{ steps.project.outputs.root }}/**/build/outputs/apk/**/*.apk
           if-no-files-found: error
-          retention-days: 14
+
