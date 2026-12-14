@@ -1,0 +1,64 @@
+
+name: Build WENT APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "went.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract WENT project
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir -p project
+          unzip -q went.zip -d project
+          echo "Project files:"
+          find project -maxdepth 4 -type f | head -200
+
+      - name: Find Android Gradle project
+        id: project
+        shell: bash
+        run: |
+          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::No Android Gradle project found in went.zip."
+            exit 1
+          fi
+          ROOT=$(dirname "$SETTINGS")
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: ${{ steps.project.outputs.root }}
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WENT-debug-apk
+          path: ${{ steps.project.outputs.root }}/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
