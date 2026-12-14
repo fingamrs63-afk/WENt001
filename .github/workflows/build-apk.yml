@@ -48,12 +48,11 @@ jobs:
           gradle-version: "9.5"
         
 
-      - name: Build debug APK
+            - name: Build debug APK
         working-directory: ${{ steps.project.outputs.root }}
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
+          gradle --version
+          gradle assembleDebug
           else
             gradle assembleDebug
           fi
